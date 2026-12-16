@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("AssetManagement.Models")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8dcc9d55b351b0e42b35607a039526b8868bb1a8")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2ba4add100900fd156d62249599e92d3b80a3948")]
 [assembly: System.Reflection.AssemblyProductAttribute("AssetManagement.Models")]
 [assembly: System.Reflection.AssemblyTitleAttribute("AssetManagement.Models")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

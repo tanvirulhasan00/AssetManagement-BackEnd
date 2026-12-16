@@ -4,6 +4,7 @@ using System.Dynamic;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
+using Asp.Versioning;
 using AssetManagement.Models.db;
 using AssetManagement.Models.Request.Generic;
 using AssetManagement.Models.Response.Api;

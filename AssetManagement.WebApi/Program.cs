@@ -1,4 +1,5 @@
 using System.Text;
+using Asp.Versioning;
 using AssetManagement.Database.data;
 using AssetManagement.Models.db;
 using AssetManagement.Repositories.IRepos;
@@ -7,82 +8,20 @@ using AssetManagement.Repositories.IRepos.IDbInitializer;
 using AssetManagement.Repositories.Repos;
 using AssetManagement.Repositories.Repos.DbChecker;
 using AssetManagement.Repositories.Repos.DbInitializer;
+using AssetManagement.WebApi.OpenApi;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddHealthChecks();
-builder.Services.AddSwaggerGen(options =>
-{
-    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Description = "JWT Authorization header using the Bearer scheme. \r\n\r\n" +
-        "Enter 'Bearer' [space] and then your token in the text input below. \r\n\r\n" +
-        "Example: \"Bearer 1234asdef\"",
-        Name = "Authorization",
-        In = ParameterLocation.Header,
-        Scheme = "Bearer"
-    });
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement(){
-        {
-            new OpenApiSecurityScheme{
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                },
-                Scheme = "oauth2",
-                Name = "Bearer",
-                In = ParameterLocation.Header
-            },
-            new List<string>()
-        }
-    });
-
-    options.SwaggerDoc("v1", new OpenApiInfo
-    {
-        Version = "v1.0",
-        Title = "AssetManagement v1",
-        Description = "Api to manage asset",
-        TermsOfService = new Uri("https://logicninja.com/terms"),
-        Contact = new OpenApiContact
-        {
-            Name = "Logic Ninja",
-            Url = new Uri("https://logicninja.com")
-        },
-        License = new OpenApiLicense
-        {
-            Name = "License",
-            Url = new Uri("https://logicninja.com/license")
-        }
-    });
-    options.SwaggerDoc("v2", new OpenApiInfo
-    {
-        Version = "v2.0",
-        Title = "AssetManagement v2",
-        Description = "Api to manage asset",
-        TermsOfService = new Uri("https://logicninja.com/terms"),
-        Contact = new OpenApiContact
-        {
-            Name = "Logic Ninja",
-            Url = new Uri("https://logicninja.com")
-        },
-        License = new OpenApiLicense
-        {
-            Name = "License",
-            Url = new Uri("https://logicninja.com/license")
-        }
-    });
-});
 builder.Services.AddAuthorization();
 
 // DbContext
@@ -104,11 +43,37 @@ builder.Services.AddApiVersioning(options =>
     options.AssumeDefaultVersionWhenUnspecified = true;
     options.DefaultApiVersion = new ApiVersion(1, 0);
     options.ReportApiVersions = true;
-});
-builder.Services.AddVersionedApiExplorer(options =>
+})
+.AddMvc()
+.AddApiExplorer(options =>
 {
     options.GroupNameFormat = "'v'VVV";
     options.SubstituteApiVersionInUrl = true;
+})
+.AddOpenApi(options =>
+{
+    options.Document.AddDocumentTransformer((document, context, _) =>
+    {
+        document.Info = new OpenApiInfo
+        {
+            Version = context.DocumentName,
+            Title = $"AssetManagement {context.DocumentName}",
+            Description = "Api to manage asset",
+            TermsOfService = new Uri("https://logicninja.com/terms"),
+            Contact = new OpenApiContact
+            {
+                Name = "Logic Ninja",
+                Url = new Uri("https://logicninja.com")
+            },
+            License = new OpenApiLicense
+            {
+                Name = "License",
+                Url = new Uri("https://logicninja.com/license")
+            }
+        };
+        return Task.CompletedTask;
+    });
+    options.Document.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
 });
 
 
@@ -160,30 +125,28 @@ builder.Services.AddAuthentication(x =>
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+app.MapOpenApi().WithDocumentPerVersion();
+app.MapScalarApiReference(options =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI(c =>
-    {
-        c.SwaggerEndpoint("/swagger/v1/swagger.json", "AssetManagement Api v1");
-        c.SwaggerEndpoint("/swagger/v2/swagger.json", "AssetManagement Api v2");
-    });
-}
-else
-{
-    app.UseSwagger();
-    app.UseSwaggerUI(c =>
-    {
-        c.SwaggerEndpoint("/swagger/v1/swagger.json", "AssetManagement Api v1");
-        c.SwaggerEndpoint("/swagger/v2/swagger.json", "AssetManagement Api v2");
-    });
-}
+    options.WithTitle("AssetManagement API")
+           .AddPreferredSecuritySchemes(JwtBearerDefaults.AuthenticationScheme);
 
+    var descriptions = app.DescribeApiVersions();
+    for (var i = 0; i < descriptions.Count; i++)
+    {
+        var description = descriptions[i];
+        var isDefault = i == descriptions.Count - 1;
+        options.AddDocument(
+            documentName: description.GroupName,
+            title: $"AssetManagement {description.GroupName}",
+            isDefault: isDefault);
+    }
+});
 
-// Redirect root URL to Swagger UI
+// Redirect root URL to Scalar UI
 app.MapGet("/", context =>
 {
-    context.Response.Redirect("/swagger");
+    context.Response.Redirect("/scalar");
     return Task.CompletedTask;
 });
 

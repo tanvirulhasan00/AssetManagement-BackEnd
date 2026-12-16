@@ -1,12 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "6/HgBLlRBNo=",
+  "dgSpecHash": "2VzZjQqiCZ8=",
   "success": true,
   "projectFilePath": "E:\\Projects\\DotNet-8\\AssetManagement-BackEnd\\AssetManagement.Utilities\\AssetManagement.Utilities.csproj",
-  "expectedPackageFiles": [
-    "C:\\Users\\Limitless\\.nuget\\packages\\microsoft.windowsdesktop.app.ref\\8.0.34\\microsoft.windowsdesktop.app.ref.8.0.34.nupkg.sha512",
-    "C:\\Users\\Limitless\\.nuget\\packages\\microsoft.netcore.app.ref\\8.0.34\\microsoft.netcore.app.ref.8.0.34.nupkg.sha512",
-    "C:\\Users\\Limitless\\.nuget\\packages\\microsoft.aspnetcore.app.ref\\8.0.34\\microsoft.aspnetcore.app.ref.8.0.34.nupkg.sha512"
-  ],
+  "expectedPackageFiles": [],
   "logs": []
 }

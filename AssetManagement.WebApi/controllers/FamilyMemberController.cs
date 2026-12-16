@@ -1,4 +1,5 @@
 using System.Net;
+using Asp.Versioning;
 using AssetManagement.Models.db;
 using AssetManagement.Models.Request.Dto;
 using AssetManagement.Models.Request.Generic;

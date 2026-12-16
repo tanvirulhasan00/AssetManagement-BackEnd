@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Asp.Versioning;
 using AssetManagement.Models.Request.Dto;
 using AssetManagement.Models.Response.Api;
 using AssetManagement.Repositories.IRepos;

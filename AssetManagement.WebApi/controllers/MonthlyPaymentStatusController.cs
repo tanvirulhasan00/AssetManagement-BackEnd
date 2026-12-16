@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
+using Asp.Versioning;
 using AssetManagement.Models.db;
 using AssetManagement.Models.Request.Dto;
 using AssetManagement.Models.Request.Generic;
@@ -16,6 +17,7 @@ namespace AssetManagement.WebApi.controllers
 {
     [ApiController]
     [Route("api/v{version:apiVersion}/monthly-payment-status")]
+    [ApiVersion("1.0")]
     public class MonthlyPaymentStatusController(IUnitOfWork unitOfWork) : ControllerBase
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
