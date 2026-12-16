@@ -28,7 +28,7 @@ namespace AssetManagement.Database.data
 
             //Set up DbContextOptions
             var _optionsBuilder = new DbContextOptionsBuilder<AssetManagementDbContext>();
-            _optionsBuilder.UseSqlServer(connectionString);
+            _optionsBuilder.UseNpgsql(connectionString);
 
             return new AssetManagementDbContext(_optionsBuilder.Options);
         }

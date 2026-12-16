@@ -72,8 +72,8 @@ namespace AssetManagement.Repositories.Repos.DbInitializer
                     Password = adminPassword,
                     NidNumber = "Admin1234567890",
                     Active = 1,
-                    CreatedDate = DateTime.Now,
-                    UpdatedDate = DateTime.Now
+                    CreatedDate = DateTime.UtcNow,
+                    UpdatedDate = DateTime.UtcNow
                 };
 
                 var result = await _userManager.CreateAsync(adminUser, adminPassword);

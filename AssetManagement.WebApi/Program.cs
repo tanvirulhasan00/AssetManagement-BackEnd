@@ -85,9 +85,16 @@ builder.Services.AddSwaggerGen(options =>
 });
 builder.Services.AddAuthorization();
 
+// DbContext
+builder.Services.AddDbContext<AssetManagementDbContext>(options =>
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("LocalDatabase")
+    )
+);
 
-builder.Services.AddDbContext<AssetManagementDbContext>
-    (options => options.UseSqlServer(builder.Configuration.GetConnectionString("LocalDatabase")));
+
+//builder.Services.AddDbContext<AssetManagementDbContext>
+//    (options => options.UseSqlServer(builder.Configuration.GetConnectionString("LocalDatabase")));
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
     .AddEntityFrameworkStores<AssetManagementDbContext>()
     .AddDefaultTokenProviders();

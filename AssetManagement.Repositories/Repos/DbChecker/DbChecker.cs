@@ -1,6 +1,7 @@
 
 using AssetManagement.Repositories.IRepos.IDbChecker;
 using Microsoft.Data.SqlClient;
+using Npgsql;
 
 namespace AssetManagement.Repositories.Repos.DbChecker
 {
@@ -10,7 +11,7 @@ namespace AssetManagement.Repositories.Repos.DbChecker
         {
             try
             {
-                await using var connection = new SqlConnection(connectionString);
+                await using var connection = new NpgsqlConnection(connectionString);
                 await connection.OpenAsync();
                 return true;
 

@@ -1,8 +1,12 @@
 {
   "version": 2,
-  "dgSpecHash": "4QJFPT4WY7Y=",
+  "dgSpecHash": "6/HgBLlRBNo=",
   "success": true,
-  "projectFilePath": "/Users/tanvir/Documents/Projects/DotNet/Dotnet-8/AssetManagement/AssetManagement.Utilities/AssetManagement.Utilities.csproj",
-  "expectedPackageFiles": [],
+  "projectFilePath": "E:\\Projects\\DotNet-8\\AssetManagement-BackEnd\\AssetManagement.Utilities\\AssetManagement.Utilities.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Limitless\\.nuget\\packages\\microsoft.windowsdesktop.app.ref\\8.0.34\\microsoft.windowsdesktop.app.ref.8.0.34.nupkg.sha512",
+    "C:\\Users\\Limitless\\.nuget\\packages\\microsoft.netcore.app.ref\\8.0.34\\microsoft.netcore.app.ref.8.0.34.nupkg.sha512",
+    "C:\\Users\\Limitless\\.nuget\\packages\\microsoft.aspnetcore.app.ref\\8.0.34\\microsoft.aspnetcore.app.ref.8.0.34.nupkg.sha512"
+  ],
   "logs": []
 }

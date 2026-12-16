@@ -1,29 +1,36 @@
 {
   "format": 1,
   "restore": {
-    "/Users/tanvir/Documents/Projects/DotNet/Dotnet-8/AssetManagement/AssetManagement.Models/AssetManagement.Models.csproj": {}
+    "E:\\Projects\\DotNet-8\\AssetManagement-BackEnd\\AssetManagement.Models\\AssetManagement.Models.csproj": {}
   },
   "projects": {
-    "/Users/tanvir/Documents/Projects/DotNet/Dotnet-8/AssetManagement/AssetManagement.Models/AssetManagement.Models.csproj": {
+    "E:\\Projects\\DotNet-8\\AssetManagement-BackEnd\\AssetManagement.Models\\AssetManagement.Models.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/tanvir/Documents/Projects/DotNet/Dotnet-8/AssetManagement/AssetManagement.Models/AssetManagement.Models.csproj",
+        "projectUniqueName": "E:\\Projects\\DotNet-8\\AssetManagement-BackEnd\\AssetManagement.Models\\AssetManagement.Models.csproj",
         "projectName": "AssetManagement.Models",
-        "projectPath": "/Users/tanvir/Documents/Projects/DotNet/Dotnet-8/AssetManagement/AssetManagement.Models/AssetManagement.Models.csproj",
-        "packagesPath": "/Users/tanvir/.nuget/packages/",
-        "outputPath": "/Users/tanvir/Documents/Projects/DotNet/Dotnet-8/AssetManagement/AssetManagement.Models/obj/",
+        "projectPath": "E:\\Projects\\DotNet-8\\AssetManagement-BackEnd\\AssetManagement.Models\\AssetManagement.Models.csproj",
+        "packagesPath": "C:\\Users\\Limitless\\.nuget\\packages\\",
+        "outputPath": "E:\\Projects\\DotNet-8\\AssetManagement-BackEnd\\AssetManagement.Models\\obj\\",
         "projectStyle": "PackageReference",
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
         "configFilePaths": [
-          "/Users/tanvir/.nuget/NuGet/NuGet.Config"
+          "C:\\Users\\Limitless\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
           "net8.0"
         ],
         "sources": {
+          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
           "net8.0": {
+            "framework": "net8.0",
             "targetAlias": "net8.0",
             "projectReferences": {}
           }
@@ -36,12 +43,13 @@
         "restoreAuditProperties": {
           "enableAudit": "true",
           "auditLevel": "low",
-          "auditMode": "all"
+          "auditMode": "direct"
         },
-        "SdkAnalysisLevel": "9.0.100"
+        "SdkAnalysisLevel": "11.0.100"
       },
       "frameworks": {
         "net8.0": {
+          "framework": "net8.0",
           "targetAlias": "net8.0",
           "dependencies": {
             "Microsoft.AspNetCore.Identity.EntityFrameworkCore": {
@@ -68,12 +76,26 @@
           ],
           "assetTargetFallback": true,
           "warn": true,
+          "downloadDependencies": [
+            {
+              "name": "Microsoft.AspNetCore.App.Ref",
+              "version": "[8.0.34, 8.0.34]"
+            },
+            {
+              "name": "Microsoft.NETCore.App.Ref",
+              "version": "[8.0.34, 8.0.34]"
+            },
+            {
+              "name": "Microsoft.WindowsDesktop.App.Ref",
+              "version": "[8.0.34, 8.0.34]"
+            }
+          ],
           "frameworkReferences": {
             "Microsoft.NETCore.App": {
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "/usr/local/share/dotnet/sdk/9.0.100/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\11.0.101/PortableRuntimeIdentifierGraph.json"
         }
       }
     }

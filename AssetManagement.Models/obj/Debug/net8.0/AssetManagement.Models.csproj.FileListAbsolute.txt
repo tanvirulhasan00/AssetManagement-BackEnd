@@ -11,3 +11,17 @@
 /Users/tanvir/Documents/Projects/DotNet/Dotnet-8/AssetManagement/AssetManagement.Models/obj/Debug/net8.0/AssetManagement.Models.pdb
 /Users/tanvir/Documents/Projects/DotNet/Dotnet-8/AssetManagement/AssetManagement.Models/obj/Debug/net8.0/ref/AssetManagement.Models.dll
 /Users/tanvir/Documents/Projects/DotNet/Dotnet-8/AssetManagement/AssetManagement.Models/obj/Debug/net8.0/AssetManagement.Models.sourcelink.json
+E:\Projects\DotNet-8\AssetManagement-BackEnd\AssetManagement.Models\bin\Debug\net8.0\AssetManagement.Models.deps.json
+E:\Projects\DotNet-8\AssetManagement-BackEnd\AssetManagement.Models\bin\Debug\net8.0\AssetManagement.Models.dll
+E:\Projects\DotNet-8\AssetManagement-BackEnd\AssetManagement.Models\bin\Debug\net8.0\AssetManagement.Models.pdb
+E:\Projects\DotNet-8\AssetManagement-BackEnd\AssetManagement.Models\obj\Debug\net8.0\AssetManagement.Models.csproj.AssemblyReference.cache
+E:\Projects\DotNet-8\AssetManagement-BackEnd\AssetManagement.Models\obj\Debug\net8.0\AssetManagement.Models.GeneratedMSBuildEditorConfig.editorconfig
+E:\Projects\DotNet-8\AssetManagement-BackEnd\AssetManagement.Models\obj\Debug\net8.0\AssetManagement.Models.AssemblyInfoInputs.cache
+E:\Projects\DotNet-8\AssetManagement-BackEnd\AssetManagement.Models\obj\Debug\net8.0\AssetManagement.Models.AssemblyInfo.cs
+E:\Projects\DotNet-8\AssetManagement-BackEnd\AssetManagement.Models\obj\Debug\net8.0\AssetManagement.Models.csproj.CoreCompileInputs.cache
+E:\Projects\DotNet-8\AssetManagement-BackEnd\AssetManagement.Models\obj\Debug\net8.0\AssetManagement.Models.sourcelink.json
+E:\Projects\DotNet-8\AssetManagement-BackEnd\AssetManagement.Models\obj\Debug\net8.0\AssetManagement.Models.dll
+E:\Projects\DotNet-8\AssetManagement-BackEnd\AssetManagement.Models\obj\Debug\net8.0\refint\AssetManagement.Models.dll
+E:\Projects\DotNet-8\AssetManagement-BackEnd\AssetManagement.Models\obj\Debug\net8.0\AssetManagement.Models.pdb
+E:\Projects\DotNet-8\AssetManagement-BackEnd\AssetManagement.Models\obj\Debug\net8.0\ref\AssetManagement.Models.dll
+E:\Projects\DotNet-8\AssetManagement-BackEnd\AssetManagement.Models\obj\Debug\net8.0\AssetMan.00D0678B.Up2Date
