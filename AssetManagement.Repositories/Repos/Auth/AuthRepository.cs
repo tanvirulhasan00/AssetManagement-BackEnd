@@ -1,4 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Security.Claims;
 using System.Text;
@@ -7,13 +6,13 @@ using AssetManagement.Models.db;
 using AssetManagement.Models.Request.Dto;
 using AssetManagement.Models.Response.Api;
 using AssetManagement.Models.Response.Dto;
-using AssetManagement.Repositories.IRepos;
 using AssetManagement.Repositories.IRepos.IAuth;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
+using AssetManagement.Repositories.IRepos.IImageUpload;
+using AssetManagement.Utilities;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
 namespace AssetManagement.Repositories.Repos.Auth
@@ -22,224 +21,261 @@ namespace AssetManagement.Repositories.Repos.Auth
     {
         private readonly AssetManagementDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
-        private readonly RoleManager<IdentityRole> _roleManager;
+        private readonly IImageUploadRepository _imageUpload;
+        private readonly ILogger<AuthRepository> _logger;
         private readonly string _secretKey;
-        private readonly IWebHostEnvironment _env;
-        private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public AuthRepository(AssetManagementDbContext context, UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, string secretKey, IWebHostEnvironment env, IHttpContextAccessor httpContextAccessor)
+        public AuthRepository(
+            AssetManagementDbContext context,
+            UserManager<ApplicationUser> userManager,
+            IImageUploadRepository imageUpload,
+            ILogger<AuthRepository> logger,
+            string secretKey)
         {
             _context = context;
             _userManager = userManager;
-            _roleManager = roleManager;
+            _imageUpload = imageUpload;
+            _logger = logger;
             _secretKey = secretKey;
-            _env = env;
-            _httpContextAccessor = httpContextAccessor;
-
         }
-        public bool IsUniqueUser(string nidNumber)
+
+        public async Task<bool> IsUniqueUserAsync(string? nidNumber)
         {
-            var user = _context.ApplicationUsers?.FirstOrDefault(u => u.NidNumber == nidNumber);
-            if (user == null)
+            if (string.IsNullOrWhiteSpace(nidNumber) || _context.ApplicationUsers == null)
             {
-                return true;
+                return false;
             }
-            return false;
+
+            return !await _context.ApplicationUsers
+                .AsNoTracking()
+                .AnyAsync(u => u.NidNumber == nidNumber);
         }
 
         public async Task<ApiResponse> Login(LoginRequestDto request)
         {
-            var response = new ApiResponse();
-            var loginRes = new LoginResponseDto();
+            if (request == null ||
+                string.IsNullOrWhiteSpace(request.UserName) ||
+                string.IsNullOrWhiteSpace(request.Password))
+            {
+                return CreateErrorResponse(HttpStatusCode.BadRequest, "Username or password is incorrect.");
+            }
+
             try
             {
-                if (request == null)
+                var user = await _userManager.FindByNameAsync(request.UserName);
+                if (user == null || !await _userManager.CheckPasswordAsync(user, request.Password))
                 {
-                    response.Success = false;
-                    response.StatusCode = HttpStatusCode.BadRequest;
-                    response.Message = "Username or password is incorrect";
-                    return response;
-                }
-                var user = _context.ApplicationUsers?.FirstOrDefault(u => u.UserName.ToLower() == request.UserName.ToLower());
-                if (user == null)
-                {
-                    response.Success = false;
-                    response.StatusCode = HttpStatusCode.BadRequest;
-                    response.Message = "Username or password is incorrect!";
-                    return response;
-                }
-                bool isValid = await _userManager.CheckPasswordAsync(user, request.Password);
-                if (isValid == false)
-                {
-                    response.Success = false;
-                    response.StatusCode = HttpStatusCode.BadRequest;
-                    response.Message = "Username or password is incorrect!";
-                    return response;
+                    return CreateErrorResponse(HttpStatusCode.BadRequest, "Username or password is incorrect!");
                 }
 
-                //if user found generate jwt token 
+                var keyBytes = Encoding.UTF8.GetBytes(_secretKey);
+                if (keyBytes.Length < 32)
+                {
+                    _logger.LogError("JWT SecretKey is missing or shorter than 32 bytes.");
+                    return CreateErrorResponse(HttpStatusCode.InternalServerError, "Authentication configuration error.");
+                }
+
                 var roles = await _userManager.GetRolesAsync(user);
-                var tokenHandler = new JwtSecurityTokenHandler();
-                var key = Encoding.ASCII.GetBytes(_secretKey);
-                var tokenExpire = request.RememberMe ? DateTime.UtcNow.AddDays(30) : DateTime.UtcNow.AddMinutes(30);
+                var claims = new List<Claim>
+                {
+                    new(ClaimTypes.NameIdentifier, user.Id),
+                    new(ClaimTypes.Name, user.UserName ?? string.Empty)
+                };
+                foreach (var role in roles)
+                {
+                    claims.Add(new Claim(ClaimTypes.Role, role));
+                }
+
+                var tokenExpire = request.RememberMe
+                    ? DateTime.UtcNow.AddDays(30)
+                    : DateTime.UtcNow.AddMinutes(30);
 
                 var tokenDescriptor = new SecurityTokenDescriptor
                 {
-                    Subject = new ClaimsIdentity([
-                    new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                    new Claim(ClaimTypes.Name, user.UserName.ToString()),
-                    new Claim(ClaimTypes.Role, roles.FirstOrDefault())
-                  ]),
+                    Subject = new ClaimsIdentity(claims),
                     Expires = tokenExpire,
-                    SigningCredentials = new(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
+                    SigningCredentials = new SigningCredentials(
+                        new SymmetricSecurityKey(keyBytes),
+                        SecurityAlgorithms.HmacSha256Signature)
                 };
-                var token = tokenHandler.CreateToken(tokenDescriptor);
 
-                loginRes.UserId = user.Id;
-                loginRes.UserRole = roles.FirstOrDefault();
-                loginRes.Token = tokenHandler.WriteToken(token);
-                loginRes.TokenExpire = tokenExpire;
-                // var jwt = tokenHandler.ReadJwtToken(loginRes.Token);
-                // loginRes.Role = jwt.Claims.FirstOrDefault(x => x.Type == "role")?.Value;
+                var tokenHandler = new JsonWebTokenHandler();
+                var loginRes = new LoginResponseDto
+                {
+                    UserId = user.Id,
+                    UserRole = roles.FirstOrDefault() ?? string.Empty,
+                    Token = tokenHandler.CreateToken(tokenDescriptor),
+                    TokenExpire = tokenExpire
+                };
 
-                response.Success = true;
-                response.StatusCode = HttpStatusCode.OK;
-                response.Message = "Login Successful";
-                response.Result = loginRes;
-                return response;
+                return new ApiResponse
+                {
+                    Success = true,
+                    StatusCode = HttpStatusCode.OK,
+                    Message = "Login Successful",
+                    Result = loginRes
+                };
             }
             catch (Exception ex)
             {
-                response.Success = false;
-                response.StatusCode = HttpStatusCode.InternalServerError;
-                response.Message = ex.Message;
-                response.Error = ex;
-                return response;
+                _logger.LogError(ex, "Unexpected error during login for user {UserName}.", request.UserName);
+                return CreateErrorResponse(HttpStatusCode.InternalServerError, "An error occurred while processing your login request.");
             }
         }
 
         public async Task<ApiResponse> Registration(RegistrationReqDto request)
         {
-            var response = new ApiResponse();
-
-            // // Get the root path of wwwroot
-            var rootPath = _env.WebRootPath;
-
-            // // Generate unique names for the files
-            var profilePicName = Guid.NewGuid().ToString() + Path.GetExtension(request.ProfilePicUrl?.FileName);
-            var nidPicName = Guid.NewGuid().ToString() + Path.GetExtension(request.NidPicUrl?.FileName);
-
-            // // Combine root path with file names to create file paths
-            var profilePicPath = Path.Combine(rootPath, "images", profilePicName);
-            var nidPicPath = Path.Combine(rootPath, "images", nidPicName);
-
-            // // Ensure the "images" folder exists in wwwroot
-            var imagesFolder = Path.Combine(rootPath, "images");
-            if (!Directory.Exists(imagesFolder))
-                Directory.CreateDirectory(imagesFolder);
-
-            // // Save the profile picture
-            using (var stream = new FileStream(profilePicPath, FileMode.Create))
+            if (request == null ||
+                string.IsNullOrWhiteSpace(request.UserName) ||
+                string.IsNullOrWhiteSpace(request.Password) ||
+                string.IsNullOrWhiteSpace(request.NidNumber))
             {
-                await request.ProfilePicUrl.CopyToAsync(stream);
+                return CreateErrorResponse(HttpStatusCode.BadRequest, "Username, password, and NID number are required.");
             }
 
-            // // Save the NID picture
-            using (var stream = new FileStream(nidPicPath, FileMode.Create))
+            if (!int.TryParse(request.Active, out var activeStatus))
             {
-                await request.NidPicUrl.CopyToAsync(stream);
+                return CreateErrorResponse(HttpStatusCode.BadRequest, "Active status must be a valid integer.");
             }
 
-            // // Create URLs for the saved files
-            var profilePicUrl = $"{_httpContextAccessor.HttpContext?.Request.Scheme}://{_httpContextAccessor.HttpContext?.Request.Host}/images/{profilePicName}";
-            var nidPicUrl = $"{_httpContextAccessor.HttpContext?.Request.Scheme}://{_httpContextAccessor.HttpContext?.Request.Host}/images/{nidPicName}";
+            string? profilePicUrl = null;
+            string? nidPicUrl = null;
 
-            ApplicationUser user = new()
-            {
-                Name = request.Name,
-                UserName = request.UserName,
-                PhoneNumber = request.PhoneNumber,
-                Email = request.Email,
-                Address = request.Address,
-                NidNumber = request.NidNumber,
-                ProfilePicUrl = request.ProfilePicUrl != null ? profilePicUrl : null,
-                NidPicUrl = request.NidPicUrl != null ? nidPicUrl : null,
-                Active = int.Parse(request.Active),
-                CreatedDate = DateTime.UtcNow,
-                UpdatedDate = DateTime.UtcNow,
-
-            };
             try
             {
+                if (request.ProfilePicUrl != null)
+                {
+                    profilePicUrl = await _imageUpload.ImageUpload(request.ProfilePicUrl);
+                }
+
+                if (request.NidPicUrl != null)
+                {
+                    nidPicUrl = await _imageUpload.ImageUpload(request.NidPicUrl);
+                }
+
+                var user = new ApplicationUser
+                {
+                    Name = request.Name,
+                    UserName = request.UserName,
+                    PhoneNumber = request.PhoneNumber,
+                    Email = request.Email,
+                    Address = request.Address,
+                    NidNumber = request.NidNumber,
+                    ProfilePicUrl = profilePicUrl,
+                    NidPicUrl = nidPicUrl,
+                    Active = activeStatus,
+                    CreatedDate = DateTime.UtcNow,
+                    UpdatedDate = DateTime.UtcNow
+                };
+
                 var result = await _userManager.CreateAsync(user, request.Password);
-                if (result.Succeeded)
+                if (!result.Succeeded)
                 {
-
-                    //var ff =_roleManager.FindByNameAsync("admin");
-                    // if (!_roleManager.RoleExistsAsync("admin").GetAwaiter().GetResult())
-                    // {
-                    //     await _roleManager.CreateAsync(new IdentityRole("admin"));
-                    //     await _roleManager.CreateAsync(new IdentityRole("manager"));
-                    // }
-                    await _userManager.AddToRoleAsync(user, "manager");
-
-                    response.Success = true;
-                    response.StatusCode = HttpStatusCode.Created;
-                    response.Message = "User created successfully.";
-                    //return response;
+                    CleanupUploadedImages(profilePicUrl, nidPicUrl);
+                    return CreateIdentityErrorResponse(HttpStatusCode.BadRequest, result.Errors);
                 }
-                else
+
+                var roleResult = await _userManager.AddToRoleAsync(user, RolesVariable.MANAGER);
+                if (!roleResult.Succeeded)
                 {
-                    response.Success = false;
-                    response.StatusCode = HttpStatusCode.InternalServerError;
-                    // response.Message = "Something went wrong while creating user.";
-                    response.Message = $"{string.Join("\n", result.Errors.Select(s => s.Code))}\n{string.Join("\n", result.Errors.Select(s => s.Description))}";
-                    response.Error = result.Errors;
+                    await _userManager.DeleteAsync(user);
+                    CleanupUploadedImages(profilePicUrl, nidPicUrl);
+                    return CreateIdentityErrorResponse(HttpStatusCode.InternalServerError, roleResult.Errors);
                 }
-                return response;
+
+                return new ApiResponse
+                {
+                    Success = true,
+                    StatusCode = HttpStatusCode.Created,
+                    Message = "User created successfully."
+                };
+            }
+            catch (ArgumentException ex)
+            {
+                CleanupUploadedImages(profilePicUrl, nidPicUrl);
+                return CreateErrorResponse(HttpStatusCode.BadRequest, ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                CleanupUploadedImages(profilePicUrl, nidPicUrl);
+                return CreateErrorResponse(HttpStatusCode.BadRequest, ex.Message);
             }
             catch (Exception ex)
             {
-                response.Success = false;
-                response.StatusCode = HttpStatusCode.InternalServerError;
-                response.Message = ex.Message;
-                return response;
+                CleanupUploadedImages(profilePicUrl, nidPicUrl);
+                _logger.LogError(ex, "Unexpected error during registration for user {UserName}.", request.UserName);
+                return CreateErrorResponse(HttpStatusCode.InternalServerError, "An error occurred while creating the user.");
             }
         }
 
         public Task<ApiResponse> ResetPassword(ResetPassReqDto request)
         {
-            throw new NotImplementedException();
+            return Task.FromResult(CreateErrorResponse(HttpStatusCode.NotImplemented, "Password reset is not yet implemented."));
         }
 
         public async Task<ApiResponse> UpdatePassword(UpdatePassReqDto request)
         {
-            var response = new ApiResponse();
+            if (request == null ||
+                string.IsNullOrWhiteSpace(request.Id) ||
+                string.IsNullOrWhiteSpace(request.OldPassword) ||
+                string.IsNullOrWhiteSpace(request.NewPassword))
+            {
+                return CreateErrorResponse(HttpStatusCode.BadRequest, "User ID, old password, and new password are required.");
+            }
+
             try
             {
-                var user = _context.ApplicationUsers?.FirstOrDefaultAsync(x => x.Id == request.Id);
-                if (user?.Result == null)
+                var user = await _userManager.FindByIdAsync(request.Id);
+                if (user == null)
                 {
-                    response.Success = false;
-                    response.StatusCode = HttpStatusCode.NotFound;
-                    response.Message = "Something went wrong while updating password";
-                    return response;
+                    return CreateErrorResponse(HttpStatusCode.NotFound, "User not found.");
                 }
-                await _userManager.ChangePasswordAsync(user.Result, request.OldPassword, request.NewPassword);
 
-                response.Success = true;
-                response.StatusCode = HttpStatusCode.OK;
-                response.Message = "Password update successful";
-                return response;
+                var result = await _userManager.ChangePasswordAsync(user, request.OldPassword, request.NewPassword);
+                if (!result.Succeeded)
+                {
+                    return CreateIdentityErrorResponse(HttpStatusCode.BadRequest, result.Errors);
+                }
+
+                return new ApiResponse
+                {
+                    Success = true,
+                    StatusCode = HttpStatusCode.OK,
+                    Message = "Password update successful."
+                };
             }
             catch (Exception ex)
             {
-                response.Success = false;
-                response.StatusCode = HttpStatusCode.InternalServerError;
-                response.Message = ex.Message;
-                return response;
+                _logger.LogError(ex, "Unexpected error while updating password for user {UserId}.", request.Id);
+                return CreateErrorResponse(HttpStatusCode.InternalServerError, "An error occurred while updating the password.");
             }
+        }
 
+        private void CleanupUploadedImages(params string?[] imageUrls)
+        {
+            foreach (var imageUrl in imageUrls)
+            {
+                if (!string.IsNullOrWhiteSpace(imageUrl))
+                {
+                    _imageUpload.ImageDelete(imageUrl);
+                }
+            }
+        }
+
+        private static ApiResponse CreateErrorResponse(HttpStatusCode statusCode, string message, object? error = null) =>
+            new()
+            {
+                Success = false,
+                StatusCode = statusCode,
+                Message = message,
+                Error = error
+            };
+
+        private static ApiResponse CreateIdentityErrorResponse(HttpStatusCode statusCode, IEnumerable<IdentityError> errors)
+        {
+            var errorList = errors.ToList();
+            var message = string.Join("; ", errorList.Select(e => e.Description));
+            return CreateErrorResponse(statusCode, message, errorList);
         }
     }
 }

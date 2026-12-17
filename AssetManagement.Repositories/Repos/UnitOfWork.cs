@@ -13,6 +13,7 @@ using AssetManagement.Repositories.Repos.DivisionRepo;
 using AssetManagement.Repositories.Repos.DistrictRepo;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using AssetManagement.Repositories.IRepos.ICategoryRepo;
 using AssetManagement.Repositories.Repos.CategoryRepo;
 using AssetManagement.Repositories.IRepos.IAreaRepo;
@@ -61,20 +62,25 @@ namespace AssetManagement.Repositories.Repos
         public IMonthlyPaymentStatusRepository MonthlyPaymentStatus { get; private set; }
         private readonly AssetManagementDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
-        private readonly RoleManager<IdentityRole> _roleManager;
         private readonly string SecretKey;
         private readonly IWebHostEnvironment _env;
         private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public UnitOfWork(AssetManagementDbContext context, UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, IConfiguration configuration, IWebHostEnvironment env, IHttpContextAccessor httpContextAccessor)
+        public UnitOfWork(
+            AssetManagementDbContext context,
+            UserManager<ApplicationUser> userManager,
+            IConfiguration configuration,
+            IWebHostEnvironment env,
+            IHttpContextAccessor httpContextAccessor,
+            ILoggerFactory loggerFactory)
         {
             _context = context;
             SecretKey = configuration["TokenSetting:SecretKey"] ?? "";
             _env = env;
             _userManager = userManager;
-            _roleManager = roleManager;
             _httpContextAccessor = httpContextAccessor;
-            Auth = new AuthRepository(_context, _userManager, _roleManager, SecretKey, _env, _httpContextAccessor);
+            Image = new ImageUploadRepository(_env, _httpContextAccessor);
+            Auth = new AuthRepository(_context, _userManager, Image, loggerFactory.CreateLogger<AuthRepository>(), SecretKey);
             Division = new DivisionRepository(_context);
             District = new DistrictRepository(_context);
             Categories = new CategoryRepository(_context);
@@ -84,7 +90,6 @@ namespace AssetManagement.Repositories.Repos
             Renters = new RenterRepository(_context);
             FamilyMembers = new FamilyMemberRepository(_context);
             Users = new UserRepositoy(_context, _env);
-            Image = new ImageUploadRepository(_env, _httpContextAccessor);
             Histories = new HistoryRepository(_context);
             Assign = new AssignRepository(_context);
             Payment = new PaymentRepository(_context);

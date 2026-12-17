@@ -1,9 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Net;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using Asp.Versioning;
 using AssetManagement.Models.Request.Dto;
 using AssetManagement.Models.Response.Api;
@@ -39,8 +35,16 @@ namespace AssetManagement.WebApi.controllers
         {
             var response = new ApiResponse();
 
-            var isUniqueUser = _unitOfWork.Auth.IsUniqueUser(request.NidNumber);
-            if (isUniqueUser == false)
+            if (string.IsNullOrWhiteSpace(request.NidNumber))
+            {
+                response.Success = false;
+                response.StatusCode = HttpStatusCode.BadRequest;
+                response.Message = "NID number cannot be empty or null.";
+                return response;
+            }
+
+            var isUniqueUser = await _unitOfWork.Auth.IsUniqueUserAsync(request.NidNumber);
+            if (!isUniqueUser)
             {
                 response.Success = false;
                 response.StatusCode = HttpStatusCode.Conflict;
@@ -75,8 +79,7 @@ namespace AssetManagement.WebApi.controllers
         [Authorize(Roles = $"{RolesVariable.ADMIN},{RolesVariable.MANAGER}")]
         public async Task<ApiResponse> ResetPassword([FromBody] ResetPassReqDto request)
         {
-            var response = new ApiResponse();
-            return response;
+            return await _unitOfWork.Auth.ResetPassword(request);
         }
 
         [HttpPost]

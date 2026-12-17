@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using AssetManagement.Repositories.IRepos.IImageUpload;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -10,57 +6,92 @@ namespace AssetManagement.Repositories.Repos.ImageUploadRepo
 {
     public class ImageUploadRepository : IImageUploadRepository
     {
+        private const long MaxFileSizeBytes = 10 * 1024 * 1024; // 10 MB
+        private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".jpg", ".jpeg", ".png", ".webp", ".gif"
+        };
+
         private readonly IWebHostEnvironment _env;
         private readonly IHttpContextAccessor _httpContextAccessor;
+
         public ImageUploadRepository(IWebHostEnvironment env, IHttpContextAccessor httpContextAccessor)
         {
             _env = env;
             _httpContextAccessor = httpContextAccessor;
         }
 
+        private string GetWebRootPath() =>
+            string.IsNullOrWhiteSpace(_env.WebRootPath)
+                ? Path.Combine(_env.ContentRootPath, "wwwroot")
+                : _env.WebRootPath;
+
         public void ImageDelete(string imageUrl)
         {
-            // Get the root path of wwwroot
-            var rootPath = _env.WebRootPath;
-            var uri = new Uri(imageUrl);
-            var relativePath = uri.AbsolutePath.TrimStart('/');
-            // Delete old NID picture if it exists
-            if (!string.IsNullOrEmpty(imageUrl))
+            if (string.IsNullOrWhiteSpace(imageUrl))
             {
-                var filePath = Path.Combine(rootPath, relativePath);
-                if (File.Exists(filePath))
-                {
-                    File.Delete(filePath);
-                }
+                return;
+            }
+
+            if (!Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri))
+            {
+                return;
+            }
+
+            var rootPath = Path.GetFullPath(GetWebRootPath());
+            var relativePath = uri.AbsolutePath.TrimStart('/');
+            if (string.IsNullOrWhiteSpace(relativePath))
+            {
+                return;
+            }
+
+            var filePath = Path.GetFullPath(Path.Combine(rootPath, relativePath));
+            // Prevent path traversal outside wwwroot
+            if (!filePath.StartsWith(rootPath, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
             }
         }
 
         public async Task<string> ImageUpload(IFormFile file)
         {
-            // Get the root path of wwwroot
-            var rootPath = _env.WebRootPath;
+            if (file == null || file.Length <= 0)
+            {
+                throw new ArgumentException("Image file cannot be empty.", nameof(file));
+            }
 
-            // Generate unique names for the files
-            var fileName = Guid.NewGuid().ToString() + Path.GetExtension(file.FileName);
+            if (file.Length > MaxFileSizeBytes)
+            {
+                throw new InvalidOperationException($"Image size exceeds the {MaxFileSizeBytes / (1024 * 1024)} MB limit.");
+            }
 
-            // Combine root path with file names to create file paths
-            var filePath = Path.Combine(rootPath, "images", fileName);
+            var extension = Path.GetExtension(file.FileName);
+            if (string.IsNullOrWhiteSpace(extension) || !AllowedExtensions.Contains(extension))
+            {
+                throw new InvalidOperationException("Unsupported image format. Allowed formats: .jpg, .jpeg, .png, .webp, .gif.");
+            }
 
-            // Ensure the "images" folder exists in wwwroot
+            var rootPath = GetWebRootPath();
             var imagesFolder = Path.Combine(rootPath, "images");
-            if (!Directory.Exists(imagesFolder))
-                Directory.CreateDirectory(imagesFolder);
+            Directory.CreateDirectory(imagesFolder);
 
-            // Save the profile picture
-            using (var stream = new FileStream(filePath, FileMode.Create))
+            var fileName = $"{Guid.NewGuid()}{extension.ToLowerInvariant()}";
+            var filePath = Path.Combine(imagesFolder, fileName);
+
+            await using (var stream = new FileStream(filePath, FileMode.Create))
             {
                 await file.CopyToAsync(stream);
             }
 
-            // Create URLs for the saved files
-            // var fileUrl = $"/images/{fileName}";
-            var fileUrl = $"{_httpContextAccessor.HttpContext?.Request.Scheme}://{_httpContextAccessor.HttpContext?.Request.Host}/images/{fileName}";
-            return fileUrl;
+            var request = _httpContextAccessor.HttpContext?.Request;
+            return request != null
+                ? $"{request.Scheme}://{request.Host}/images/{fileName}"
+                : $"/images/{fileName}";
         }
     }
 }
