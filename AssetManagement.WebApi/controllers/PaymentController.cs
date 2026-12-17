@@ -17,9 +17,10 @@ namespace AssetManagement.WebApi.controllers
     [ApiController]
     [Route("api/v{version:apiVersion}/payment")]
     [ApiVersion("1.0")]
-    public class PaymentController(IUnitOfWork unitOfWork) : ControllerBase
+    public class PaymentController(IUnitOfWork unitOfWork, ILogger<PaymentController> logger) : ControllerBase
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
+        private readonly ILogger<PaymentController> _logger = logger;
 
         [HttpGet]
         [Route("getall")]
@@ -187,7 +188,7 @@ namespace AssetManagement.WebApi.controllers
                     }
                     else
                     {
-                        Console.WriteLine($"Property '{propertyName}' not found or is not writable.");
+                        _logger.LogWarning("Monthly payment status property {PropertyName} not found or is not writable.", propertyName);
                     }
                     await _unitOfWork.Save();
                 }

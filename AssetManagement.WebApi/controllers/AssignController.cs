@@ -116,7 +116,6 @@ namespace AssetManagement.WebApi.controllers
                 if (req.RenterId != 0 && req.RenterId != null)
                 {
                     assign = await _unitOfWork.Assign.GetAsync(genericReqWithRId);
-                    Console.WriteLine("");
                 }
                 if (req.ReferenceNo != null && req.ReferenceNo != "")
                 {

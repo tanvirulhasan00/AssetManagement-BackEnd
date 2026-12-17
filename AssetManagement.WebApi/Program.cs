@@ -8,6 +8,7 @@ using AssetManagement.Repositories.IRepos.IDbInitializer;
 using AssetManagement.Repositories.Repos;
 using AssetManagement.Repositories.Repos.DbChecker;
 using AssetManagement.Repositories.Repos.DbInitializer;
+using AssetManagement.WebApi.Middleware;
 using AssetManagement.WebApi.OpenApi;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -22,6 +23,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddHealthChecks();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddAuthorization();
 
 // DbContext
@@ -124,6 +127,8 @@ builder.Services.AddAuthentication(x =>
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
+
 // Configure the HTTP request pipeline.
 app.MapOpenApi().WithDocumentPerVersion();
 app.MapScalarApiReference(options =>
@@ -180,12 +185,11 @@ static async Task<bool> ChecksDbConnection(WebApplication app, string connection
     bool isConnected = await dbChecker.IsDbConnectedAsync(connectionString);
     if (!isConnected)
     {
-        Console.WriteLine("❌ Database connection failed. app is shutting down...");
+        app.Logger.LogCritical("Database connection failed. Application is shutting down.");
         return false;
-
     }
 
-    Console.WriteLine("✅ Database is connected!");
+    app.Logger.LogInformation("Database is connected.");
     return true;
 }
 static async Task SeedDatabaseAsync(WebApplication app)

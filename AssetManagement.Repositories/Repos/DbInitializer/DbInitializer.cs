@@ -1,13 +1,10 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using AssetManagement.Database.data;
 using AssetManagement.Models.db;
 using AssetManagement.Repositories.IRepos.IDbInitializer;
 using AssetManagement.Utilities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace AssetManagement.Repositories.Repos.DbInitializer
 {
@@ -16,12 +13,18 @@ namespace AssetManagement.Repositories.Repos.DbInitializer
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly AssetManagementDbContext _db;
+        private readonly ILogger<DbInitializer> _logger;
 
-        public DbInitializer(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, AssetManagementDbContext db)
+        public DbInitializer(
+            UserManager<ApplicationUser> userManager,
+            RoleManager<IdentityRole> roleManager,
+            AssetManagementDbContext db,
+            ILogger<DbInitializer> logger)
         {
             _db = db;
             _userManager = userManager;
             _roleManager = roleManager;
+            _logger = logger;
         }
         public async Task InitializeAsync()
         {
@@ -32,13 +35,16 @@ namespace AssetManagement.Repositories.Repos.DbInitializer
 
         private async Task ApplyMigrationsAsync()
         {
-            if ((await _db.Database.GetPendingMigrationsAsync()).Any())
+            var pendingMigrations = (await _db.Database.GetPendingMigrationsAsync()).ToList();
+            if (pendingMigrations.Count > 0)
             {
+                _logger.LogInformation("Applying {MigrationCount} pending database migrations.", pendingMigrations.Count);
                 await _db.Database.MigrateAsync();
+                _logger.LogInformation("Database migrations applied successfully.");
             }
             else
             {
-                Console.WriteLine("ℹ️ No pending migrations.");
+                _logger.LogInformation("No pending database migrations.");
             }
         }
         private async Task SeedRolesAsync()
@@ -81,11 +87,13 @@ namespace AssetManagement.Repositories.Repos.DbInitializer
                 if (result.Succeeded)
                 {
                     await _userManager.AddToRoleAsync(adminUser, RolesVariable.ADMIN);
+                    _logger.LogInformation("Seeded default admin user {AdminEmail}.", adminEmail);
                 }
                 else
                 {
-                    throw new InvalidOperationException(
-                        $"Failed to create admin user: {string.Join(", ", result.Errors.Select(e => e.Description))}");
+                    var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                    _logger.LogError("Failed to create default admin user {AdminEmail}: {Errors}", adminEmail, errors);
+                    throw new InvalidOperationException($"Failed to create admin user: {errors}");
                 }
             }
         }
